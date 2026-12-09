@@ -142,17 +142,17 @@ function renderPeriod(){
   const extra=[...new Set(p.tx.map(t=>t.c).filter(c=>c&&!CATS.includes(c)))];
   const all=r2(p.tx.reduce((s,t)=>s+(+t.a||0),0));
   $('view').innerHTML=`<div class="grid"><div>
-    <div class="mbal"><span>Balance</span><b>${money(bal(p))}</b></div><div class="scroll"><table class="t" style="min-width:760px">
+    <div class="mbal"><span>Balance</span><input class="editbox" data-bal inputmode="decimal" value="${esc(money(bal(p)))}" aria-label="Balance" style="width:170px;font:inherit;font-size:22px;font-weight:700;text-align:right;background:transparent;color:inherit;padding:2px 6px"></div><div class="scroll"><table class="t" style="min-width:760px">
       <colgroup><col style="width:13%"><col style="width:13%"><col style="width:25%"><col style="width:19%"><col style="width:30%"></colgroup>
       <tbody>
       <tr class="title"><td colspan="3" style="text-align:left;padding-left:10px"><input data-lbl value="${esc(p.label)}" style="font-size:20px;font-weight:700;text-align:left" aria-label="Tab name"></td>
-        <td class="ro" style="font-size:13px;text-align:right;color:var(--mute)">Balance</td><td class="amt" style="font-size:22px;font-weight:700" id="vBal">${money(bal(p))}</td></tr>
+        <td class="ro" style="font-size:13px;text-align:right;color:var(--mute)">Balance</td><td class="amt" id="vBalTd"><input class="editbox" data-bal inputmode="decimal" value="${esc(money(bal(p)))}" aria-label="Balance" title="Type a new balance to change it" style="font-size:22px;font-weight:700"></td></tr>
       <tr><td colspan="4" class="ro" style="text-align:right;color:var(--mute);font-size:13px">Starting balance</td><td class="amt"><input class="editbox" data-start inputmode="decimal" value="${esc(money(p.start))}" aria-label="Starting balance"></td></tr>
       <tr class="hd"><td>Date</td><td>Amount</td><td>Description</td><td>Category</td><td>Note</td></tr>
       ${p.tx.map((t,i)=>`<tr class="row"><td><input data-i="${i}" data-f="d" value="${esc(t.d)}"></td><td class="amt"><input data-i="${i}" data-f="a" inputmode="decimal" class="${t.a<0?'neg':''}" value="${esc(money(t.a))}"></td><td><input class="l" data-i="${i}" data-f="s" value="${esc(t.s)}" title="${esc(t.s)}"></td><td><input list="cats" data-i="${i}" data-f="c" value="${esc(t.c)}"></td><td style="position:relative"><input class="l" data-i="${i}" data-f="n" value="${esc(t.n)}" title="${esc(t.n)}"><button class="x" data-del="${i}" aria-label="Delete row">✕</button></td></tr>`).join('')}
       <tr class="blank"><td><input data-new="d" placeholder="${esc(today())}"></td><td class="amt"><input data-new="a" inputmode="decimal" placeholder="-12.50"></td><td><input class="l" data-new="s" placeholder="+ add"></td><td><input list="cats" data-new="c" placeholder="Category"></td><td><input class="l" data-new="n" placeholder="Note"></td></tr>
       </tbody></table></div>
-    <p class="note">Type in the empty row at the bottom to add a transaction. Money out is negative, like in your sheet (e.g. -12.50). Hover a row and click ✕ to delete it.</p>
+    <p class="note">Type in the empty row at the bottom to add a transaction. Money out is negative, like in your sheet (e.g. -12.50). To change the balance, type a new amount in the Balance box and the starting balance adjusts to match. Hover a row and click ✕ to delete it.</p>
     <div class="toolbar" style="margin-top:10px"><button class="btn" id="sortDate">Sort by date</button></div>
   </div><div>
     <table class="t"><colgroup><col style="width:58%"><col style="width:42%"></colgroup><tbody>
@@ -224,7 +224,7 @@ $('undo').onclick=()=>{if(undoFn){undoFn();undoFn=null;save();render()}$('toast'
 const view_=$('view');
 view_.addEventListener('focusout',e=>{const el=e.target;if(el.tagName!='INPUT')return;const v=el.value;
   if(el.matches('[data-new],[data-snew]'))return;
-  const isNum=['a','sale','sold','buy','owner','reas','trans','gas','rep','other'].includes(el.dataset.f)||el.hasAttribute('data-start')||/^p/.test(el.dataset.tax||'');
+  const isNum=['a','sale','sold','buy','owner','reas','trans','gas','rep','other'].includes(el.dataset.f)||el.hasAttribute('data-start')||el.hasAttribute('data-bal')||/^p/.test(el.dataset.tax||'');
   if(isNum){const n=pnum(v);el.value=n==null?'':money(n);if(el.dataset.f=='a'&&el.closest('td.amt'))el.classList.toggle('neg',n<0)}
 });
 function rerender(){setTimeout(()=>{const a=document.activeElement;let sel=null;
@@ -232,6 +232,7 @@ function rerender(){setTimeout(()=>{const a=document.activeElement;let sel=null;
   render();if(sel){const n=view_.querySelector(sel);if(n){n.focus();try{n.select()}catch(e){}}}},0)}
 view_.addEventListener('change',e=>{const el=e.target;const v=el.value;const p=D.periods[view];
   if(el.hasAttribute('data-lbl')){p.label=v.trim()||p.label;save();renderTabs();return}
+  if(el.hasAttribute('data-bal')){const n=pnum(v);if(n!=null){const old=p.start;p.start=r2(n-(bal(p)-(+p.start||0)));save();rerender();toast('Balance changed (starting balance adjusted)',()=>{p.start=old})}else rerender();return}
   if(el.hasAttribute('data-start')){p.start=pnum(v)||0;save();rerender();return}
   if(el.dataset.i!=null&&p){const t=p.tx[+el.dataset.i];const f=el.dataset.f;t[f]=f=='a'?(pnum(v)||0):v;save();if(f=='a'||f=='c')rerender();return}
   if(el.dataset.c!=null){const c=D.cars[+el.dataset.c];const f=el.dataset.f;
