@@ -67,7 +67,8 @@ tr:hover .x,.x:focus{opacity:1}
 .dlg .box{background:var(--cell);color:var(--ink);border-radius:12px;max-width:560px;width:100%;padding:20px;box-shadow:0 20px 50px #0008}
 .dlg h2{margin:0 0 6px;font-size:20px}.dlg h3{margin:18px 0 6px;font-size:16px}
 .dlg label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
-.dlg input,.dlg textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--thin);border-radius:8px;background:var(--bg);color:var(--ink)}
+.dlg input,.masked{-webkit-text-security:disc;text-security:disc}
+.dlg textarea{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--thin);border-radius:8px;background:var(--bg);color:var(--ink)}
 .dlg textarea{height:90px;font-size:13px}
 .dlg .row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .dlg button{min-height:42px;border-radius:8px;border:1px solid var(--thin);background:var(--bg);color:var(--ink);font:inherit;padding:0 14px;cursor:pointer}
@@ -86,7 +87,7 @@ tr:hover .x,.x:focus{opacity:1}
   <h2>Settings</h2>
   <h3>Sync across devices with GitHub</h3>
   <p class="msg">You can reuse the same token and gist as your Budget app. Side Biz saves to its own file (sidebiz.json) inside it, so the two never overwrite each other.</p>
-  <label for="tok">GitHub token (needs only the "gist" permission)</label><input id="tok" type="password" autocomplete="off">
+  <label for="tok">GitHub token (needs only the "gist" permission)</label><input id="tok" type="text" name="gh-gist-key" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore class="masked">
   <label for="gid">Gist ID (leave blank and click Create to make a new private one)</label><input id="gid" autocomplete="off">
   <div class="row2"><button class="pri" id="saveCfg">Save and sync</button><button id="mkGist">Create new private gist</button></div>
   <h3>Backup</h3>
@@ -288,6 +289,8 @@ $('mkGist').onclick=async()=>{const token=$('tok').value.trim();if(!token){smsg(
 $('expBtn').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='sidebiz-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
 $('impFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.periods)throw 0;D=norm(d);view=null;save();render();smsg('Backup loaded.')}catch(x){smsg('That file is not a Side Biz backup.')}};
 
+const noFill=root=>root.querySelectorAll('input:not([type=file])').forEach(i=>{i.autocomplete='off';i.setAttribute('data-lpignore','true');i.setAttribute('data-1p-ignore','')});
+new MutationObserver(()=>noFill(document)).observe(document.body,{childList:true,subtree:true});noFill(document);
 /* ---------- start ---------- */
 (async()=>{
   let local=null;try{local=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
